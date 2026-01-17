@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>GARDE SAPEUR-POMPIER DE VOGARIA (FA)</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #e6e6e6;
+    padding: 20px;
+}
+
+h1 {
+    text-align: center;
+    color: #8b0000; /* rouge pompier */
+    margin-bottom: 25px;
+    letter-spacing: 1px;
+}
+
+/* CALENDRIER */
+.calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 16px;
+    max-width: 1300px;
+    margin: auto;
+}
+
+/* CASE JOUR */
+.day {
+    background: white;
+    border-radius: 8px;
+    padding: 12px;
+    min-height: 270px;
+    cursor: pointer;
+    overflow-y: auto;
+    border-top: 6px solid #8b0000; /* bande pompier */
+    box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+}
+
+.day:hover {
+    background: #fff3f3;
+}
+
+/* TITRE JOUR */
+.number {
+    font-weight: bold;
+    font-size: 1.15em;   /* PLUS GRAND */
+    margin-bottom: 10px;
+    color: #333;
+    text-align: center;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 6px;
+}
+
+/* CRÉNEAUX */
+.slot {
+    margin-bottom: 8px;
+}
+
+.slot-title {
+    color: #000;         /* noir */
+    font-weight: bold;
+    font-size: 0.85em;   /* PLUS PETIT QUE LE JOUR */
+    text-transform: uppercase;
+}
+
+/* MATRICULES */
+.names {
+    color: #8b0000;     /* rouge pompier */
+    font-size: 0.78em;
+    margin-left: 6px;
+    word-break: break-word;
+}
+</style>
+</head>
+
+<body>
+
+<h1>GARDE SAPEUR-POMPIER DE VOGARIA (FA)</h1>
+
+<div class="calendar" id="calendar"></div>
+
+<script>
+const calendar = document.getElementById("calendar");
+
+const today = new Date();
+const month = today.getMonth();
+const year = today.getFullYear();
+const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+const storageKey = "gardes_" + year + "_" + month;
+
+const slots = [
+    "0h - 8h",
+    "8h - 12h",
+    "14h - 17h",
+    "17h - 20h",
+    "20h - 24h"
+];
+
+let gardes = JSON.parse(localStorage.getItem(storageKey));
+if (!gardes) gardes = {};
+
+for (let day = 1; day <= daysInMonth; day++) {
+
+    if (!gardes[day]) {
+        gardes[day] = {};
+        slots.forEach(s => gardes[day][s] = []);
+    }
+
+    const div = document.createElement("div");
+    div.className = "day";
+
+    let html = `<div class="number">JOUR ${day}</div>`;
+
+    slots.forEach(slot => {
+        html += `
+        <div class="slot">
+            <div class="slot-title">${slot}</div>
+            <div class="names">${gardes[day][slot].join(", ")}</div>
+        </div>`;
+    });
+
+    div.innerHTML = html;
+
+    div.onclick = function () {
+
+        const action = prompt(
+            "Jour " + day + "\n" +
+            "1 = Ajouter un matricule\n" +
+            "2 = Supprimer un matricule"
+        );
+        if (action !== "1" && action !== "2") return;
+
+        const slotChoice = prompt(
+            "Choisis le créneau :\n" +
+            "1. 0h - 8h\n" +
+            "2. 8h - 12h\n" +
+            "3. 14h - 17h\n" +
+            "4. 17h - 20h\n" +
+            "5. 20h - 24h"
+        );
+
+        const index = parseInt(slotChoice) - 1;
+        if (index < 0 || index >= slots.length) return;
+
+        const slotName = slots[index];
+
+        if (action === "1") {
+            const matricule = prompt("Matricule à AJOUTER :");
+            if (!matricule) return;
+            gardes[day][slotName].push(matricule);
+        }
+
+        if (action === "2") {
+            if (gardes[day][slotName].length === 0) {
+                alert("Aucun matricule sur ce créneau");
+                return;
+            }
+
+            const matricule = prompt(
+                "Matricules présents :\n" +
+                gardes[day][slotName].join(", ") +
+                "\n\nMatricule à SUPPRIMER :"
+            );
+
+            gardes[day][slotName] =
+                gardes[day][slotName].filter(m => m !== matricule);
+        }
+
+        localStorage.setItem(storageKey, JSON.stringify(gardes));
+        location.reload();
+    };
+
+    calendar.appendChild(div);
+}
+</script>
+
+</body>
+</html>
